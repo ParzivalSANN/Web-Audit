@@ -1,0 +1,25 @@
+{
+  "name": "web-audit",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "http-server -p 8080 -c-1",
+    "cypress:open": "cypress open",
+    "cypress:run": "cypress run",
+    "audit:verify": "node audit-runner.js",
+    "audit:update-snapshots": "node audit-runner.js --update-snapshots",
+    "audit:open-report": "start cypress/reports/merged.html"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "cypress": "^15.14.2",
+    "cypress-image-diff-js": "^2.8.0",
+    "http-server": "^14.1.1",
+    "mochawesome": "^7.1.4",
+    "mochawesome-merge": "^5.1.1",
+    "mochawesome-report-generator": "^6.3.2"
+  }
+}

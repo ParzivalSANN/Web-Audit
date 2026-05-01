@@ -1,0 +1,9 @@
+node_modules/
+cypress/reports/*.json
+cypress/reports/*.html
+cypress-image-diff-screenshots/
+cypress-image-diff-html-report/
+cypress/screenshots/
+cypress/videos/
+.DS_Store
+Thumbs.db

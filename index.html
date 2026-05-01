@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS Landing Page - UI Audit Demo</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="navbar">
+        <h1 class="logo">NextGen SaaS</h1>
+        <nav>
+            <ul class="nav-links">
+                <li><a href="#">Ürün</a></li>
+                <li><a href="#">Çözümler</a></li>
+                <li><a href="#">Fiyatlandırma</a></li>
+            </ul>
+        </nav>
+        <div class="header-btn-wrapper">
+            <button class="btn primary-btn header-btn">Giriş Yap</button>
+        </div>
+    </header>
+
+    <main class="hero-section">
+        <div class="hero-content">
+            <h2 class="hero-title">İş Akışınızı Hızlandırın</h2>
+            <p class="hero-subtitle">Modern ekipler için tasarlanmış yenilikçi çözümlerle üretkenliğinizi bir üst seviyeye taşıyın. AI destekli otomasyon ile zamandan tasarruf edin.</p>
+            <div class="action-buttons">
+                <button class="btn secondary-btn" id="how-it-works-btn" onclick="(function(btn){var msg=document.getElementById('how-it-works-msg');if(msg.style.display==='none'||!msg.style.display){msg.style.display='block';btn.textContent='Gizle ↑';}else{msg.style.display='none';btn.textContent='Nasıl Çalışır?';}})(this)">Nasıl Çalışır?</button>
+                <button class="btn cta-btn">Ücretsiz Başla</button>
+            </div>
+            <div id="how-it-works-msg" style="display:none;margin-top:1.2rem;padding:1rem 1.25rem;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:10px;color:#e2e8f0;font-size:0.95rem;line-height:1.7;max-width:480px;">
+                🚀 <strong>3 adımda başlayın:</strong><br>
+                1. Hesabınızı oluşturun — 60 saniyeden az sürer.<br>
+                2. Ekibinizi davet edin ve iş akışınızı kurun.<br>
+                3. AI destekli otomasyon ile üretkenliğinizi artırın!
+            </div>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🚀</div>
+                <h3>Hızlı Kurulum</h3>
+                <p>Saniyeler içinde entegre edin ve hemen kullanmaya başlayın. Teknik bilgi gerektirmez.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3>Yapay Zeka Destekli</h3>
+                <p>Akıllı asistanınız yerinize rutin görevleri otomatik olarak halletsin.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <h3>Güvenli ve Güvenilir</h3>
+                <p>Uçtan uca şifreleme ve kurumsal seviyede güvenlik standartları ile korunun.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔗</div>
+                <h3>Kolay Entegrasyonlar</h3>
+                <p>Slack, Notion, Jira ve 100+ araçla tek tıkla bağlantı kurun. Mevcut iş akışınızı bozmadan çalışır.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Analitik & Raporlama</h3>
+                <p>Gerçek zamanlı dashboard ile ekip performansını takip edin. Özelleştirilebilir raporlarla stratejik kararlar alın.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌐</div>
+                <h3>Çoklu Dil Desteği</h3>
+                <p>40'tan fazla dilde yerelleştirilmiş arayüz ile küresel ekiplerinize sorunsuz bir deneyim sunun.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <p class="footer-credit">Kim Yaptı</p>
+            <p class="footer-name">-berkay aşıkoğlu</p>
+        </div>
+    </footer>
+
+    <!-- Kullanıcının asıl gelişmiş UX Audit scriptini (bookmarklet mantığıyla çalışan) dahil ediyoruz -->
+    <script src="web-audit/script.js"></script>
+</body>
+</html>
