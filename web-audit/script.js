@@ -1548,7 +1548,10 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
     });
 
     // --- AI AGENT PAYLOAD EKLENTİSİ ---
-    const openNotes = notes.filter(n => (n.status || 'open') !== 'verified');
+    const openNotes = notes.filter(n => {
+      const s = n.status || 'open';
+      return s !== 'verified' && s !== 'analyzing' && s !== 'clarifying';
+    });
     if (openNotes.length > 0) {
       const projectPath = 'c:\\Users\\berka\\OneDrive\\Masaüstü\\web-audit';
 
@@ -1575,10 +1578,11 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
       md += '**Proje:** `' + projectPath + '`\n\n---\n\n';
       md += '### ADIM 1 — Kod Degisikliklerini Yap\n\n';
       openNotes.forEach((n, i) => {
+        const noteContent = (n.status === 'clarified' && n.intent && n.intent.understood) ? n.intent.understood : n.note;
         md += '#### Gorev ' + (i+1) + '\n';
         md += '- **Selector:** `' + n.selector + '`\n';
         if (n.source && n.source.fileName) md += '- **Dosya:** `' + shortenPath(n.source.fileName) + '`\n';
-        md += '- **Talep:** "' + n.note + '"\n\n';
+        md += '- **Talep:** "' + noteContent + '"\n\n';
       });
 
       md += '### ADIM 2 — `audit-functional.cy.js` Dosyasini SIFIRDAN YAZ\n\n';
@@ -1639,13 +1643,14 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
     let taskIndex = 1;
     notes.forEach((n) => {
       const status = n.status || 'open';
-      if (status === 'verified') return;
-      md += '### Görev ' + (taskIndex++) + ': ' + n.note.replace(/\n/g, ' ') + '\\n';
+      if (status === 'verified' || status === 'analyzing' || status === 'clarifying') return;
+      const noteContent = (status === 'clarified' && n.intent && n.intent.understood) ? n.intent.understood : n.note;
+      md += '### Görev ' + (taskIndex++) + ': ' + noteContent.replace(/\\n/g, ' ') + '\\n';
       md += '- **Hedef Selector:** `' + n.selector + '`\\n';
       if (n.source && n.source.fileName) md += '- **Dosya:** `' + shortenPath(n.source.fileName) + '`\\n';
       if (n.source && n.source.componentName) md += '- **Component:** `<' + n.source.componentName + '>`\\n';
       md += '- **Lokal Test URL:** http://localhost:3000 (Canlı: ' + n.url + ')\\n';
-      md += '- **Talep:** "' + n.note + '"\\n\\n';
+      md += '- **Talep:** "' + noteContent + '"\\n\\n';
     });
 
     md += '---\\n\\n';
@@ -1657,9 +1662,11 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
     md += "  beforeEach(() => { cy.visit('http://localhost:3000'); });\\n\\n";
     let tIdx = 1;
     notes.forEach((n) => {
-      if ((n.status || 'open') === 'verified') return;
+      const status = n.status || 'open';
+      if (status === 'verified' || status === 'analyzing' || status === 'clarifying') return;
+      const noteContent = (status === 'clarified' && n.intent && n.intent.understood) ? n.intent.understood : n.note;
       const sel = n.selector.replace(/`/g, '\\\\`');
-      const noteTitle = n.note.slice(0, 60).replace(/'/g, '').replace(/\n/g, ' ');
+      const noteTitle = noteContent.slice(0, 60).replace(/'/g, '').replace(/\\n/g, ' ');
       md += "  it('Gorev " + (tIdx++) + " — " + noteTitle + "', () => {\\n";
       md += "    cy.get('" + sel + "').should('exist').and('be.visible');\\n";
       md += '    // TODO: Ilgili degisikligin (renk, hizalama, margin vb.) KESINLIKLE DOM uzerinde yapildigini gercek Cypress assertionlari ile dogrula.\\n';
