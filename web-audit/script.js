@@ -1290,14 +1290,12 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
     }
   }
 
-  // ===== Anthropic Vision API =====
   function stripDataUrl(dataUrl) {
     if (!dataUrl) return null;
     const m = dataUrl.match(/^data:(image\/[a-z]+);base64,(.+)$/);
     return m ? { mediaType: m[1], data: m[2] } : null;
   }
 
-  async function callAiVerify(apiKey, note, afterScreenshot) {
   // ===== Verify =====
   async function verifyNote(noteId) {
     const notes = loadNotes();
