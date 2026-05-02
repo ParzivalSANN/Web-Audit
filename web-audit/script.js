@@ -1092,7 +1092,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts }],
-          generationConfig: { responseMimeType: 'application/json' }
+          generationConfig: { response_mime_type: 'application/json' }
         })
       });
       if (!response.ok) {
@@ -1190,7 +1190,7 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
             { inlineData: { mimeType: before.mediaType, data: before.data } },
             { inlineData: { mimeType: after.mediaType, data: after.data } }
           ]}],
-          generationConfig: { responseMimeType: 'application/json' }
+          generationConfig: { response_mime_type: 'application/json' }
         })
       });
       if (!response.ok) {
