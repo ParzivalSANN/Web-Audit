@@ -1035,7 +1035,7 @@
   }
 
   // ===== NLU: Note Intent Analysis =====
-    async function callAiAnalyze(apiKey, noteText, screenshotDataUrl) {
+      async function callAiAnalyze(apiKey, noteText, screenshotDataUrl) {
     const isAnthropic = apiKey.startsWith('sk-ant');
     const isGroq = apiKey.startsWith('gsk_');
     const isGemini = apiKey.startsWith('AIzaSy');
@@ -1074,7 +1074,10 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
           messages: [{ role: 'user', content: contentParts }]
         })
       });
-      if (!response.ok) throw new Error('Anthropic API hatasi: ' + response.status);
+      if (!response.ok) {
+         const err = await response.json().catch(()=>({}));
+         throw new Error('Anthropic hatasi: ' + (err.error?.message || response.status));
+      }
       const data = await response.json();
       const textBlock = (data.content || []).find(c => c.type === 'text');
       rawResult = textBlock ? textBlock.text : '';
@@ -1091,13 +1094,15 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
           generationConfig: { responseMimeType: 'application/json' }
         })
       });
-      if (!response.ok) throw new Error('Gemini API hatasi: ' + response.status);
+      if (!response.ok) {
+         const err = await response.json().catch(()=>({}));
+         throw new Error('Gemini hatasi: ' + (err.error?.message || response.status));
+      }
       const data = await response.json();
       rawResult = data.candidates && data.candidates[0] && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
     } else if (isGroq) {
       const url = 'https://api.groq.com/openai/v1/chat/completions';
-      const contentArr = [{ type: 'text', text: prompt }];
-      if (screenshotDataUrl) contentArr.push({ type: 'image_url', image_url: { url: screenshotDataUrl } });
+      // Groq vision models decommissioned, use text-only model
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -1105,12 +1110,15 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
           'Authorization': `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: screenshotDataUrl ? 'llama-3.2-90b-vision-preview' : 'llama-3.3-70b-versatile',
-          messages: [{ role: 'user', content: contentArr }],
+          model: 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: prompt }],
           response_format: { type: 'json_object' }
         })
       });
-      if (!response.ok) throw new Error('Groq API hatasi: ' + response.status);
+      if (!response.ok) {
+         const err = await response.json().catch(()=>({}));
+         throw new Error('Groq hatasi: ' + (err.error?.message || response.status));
+      }
       const data = await response.json();
       rawResult = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
     } else {
@@ -1240,6 +1248,7 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
       }
     } catch (err) {
       console.warn('NLU analysis failed:', err);
+      showToast(err.message, 4500);
       updateNote(noteId, { status: 'open' });
     }
   }
