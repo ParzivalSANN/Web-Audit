@@ -682,6 +682,7 @@
           <span class="count" id="count"></span>
         </div>
         <div style="display:flex;gap:4px;">
+          <button class="icon-btn" id="settingsBtn" title="API Key Ayarları" style="font-size:12px;">⚙️</button>
           <button class="icon-btn" id="minimize" title="Küçült">−</button>
           <button class="icon-btn" id="close" title="Kapat">×</button>
         </div>
@@ -1871,6 +1872,12 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
     else startSelectionFlow();
   });
 
+  $('settingsBtn').addEventListener('click', () => {
+    const k = getApiKey();
+    if (k) $('apikeyInput').value = k;
+    $('apikeySection').classList.toggle('show');
+  });
+
   $('minimize').addEventListener('click', () => {
     panel.classList.toggle('minimized');
     $('minimize').textContent = panel.classList.contains('minimized') ? '+' : '−';
@@ -1890,9 +1897,7 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
   $('apikeySave').addEventListener('click', () => {
     const v = $('apikeyInput').value.trim();
     if (!v) { showToast('Boş key kaydedilmez.', 1500); return; }
-    if (!v.startsWith('sk-ant-')) {
-      if (!confirm('Bu key Anthropic formatında değil (sk-ant-... ile başlamıyor). Yine de kaydedeyim mi?')) return;
-    }
+    
     setApiKeyStored(v);
     closeApiKeyPanel(v);
     showToast('API key kaydedildi.', 1500);
