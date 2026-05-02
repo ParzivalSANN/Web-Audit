@@ -1083,7 +1083,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
       const textBlock = (data.content || []).find(c => c.type === 'text');
       rawResult = textBlock ? textBlock.text : '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
       const parts = [{ text: prompt }];
       if (img) parts.push({ inlineData: { mimeType: img.mediaType, data: img.data } });
 
@@ -1179,7 +1179,7 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
       const data = await response.json();
       rawResult = (data.content || []).find(c => c.type === 'text')?.text || '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
