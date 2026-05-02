@@ -1568,8 +1568,9 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
         return;
       }
       const notes = loadNotes();
+      const newId = generateId();
       notes.push({
-        id: generateId(),
+        id: newId,
         url: window.location.href,
         title: document.title,
         selector,
@@ -1600,6 +1601,7 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
         renderNotes();
         cleanup();
         showToast('Not kaydedildi ✓', 1200);
+        analyzeNoteIntent(newId, text, screenshot);
       }
     }
 
