@@ -1036,7 +1036,7 @@
   }
 
   // ===== NLU: Note Intent Analysis =====
-      async function callAiAnalyze(apiKey, noteText, screenshotDataUrl) {
+  async function callAiAnalyze(apiKey, noteText, screenshotDataUrl) {
     const isAnthropic = apiKey.startsWith('sk-ant');
     const isGroq = apiKey.startsWith('gsk_');
     const isGemini = apiKey.startsWith('AIzaSy');
@@ -1076,14 +1076,14 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
         })
       });
       if (!response.ok) {
-         const err = await response.json().catch(()=>({}));
-         throw new Error('Anthropic hatasi: ' + (err.error?.message || response.status));
+        const err = await response.json().catch(() => ({}));
+        throw new Error('Anthropic hatasi: ' + (err.error?.message || response.status));
       }
       const data = await response.json();
       const textBlock = (data.content || []).find(c => c.type === 'text');
       rawResult = textBlock ? textBlock.text : '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
       const parts = [{ text: prompt }];
       if (img) parts.push({ inlineData: { mimeType: img.mediaType, data: img.data } });
 
@@ -1096,14 +1096,13 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
         })
       });
       if (!response.ok) {
-         const err = await response.json().catch(()=>({}));
-         throw new Error('Gemini hatasi: ' + (err.error?.message || response.status));
+        const err = await response.json().catch(() => ({}));
+        throw new Error('Gemini hatasi: ' + (err.error?.message || response.status));
       }
       const data = await response.json();
       rawResult = data.candidates && data.candidates[0] && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
     } else if (isGroq) {
       const url = 'https://api.groq.com/openai/v1/chat/completions';
-      // Groq vision models decommissioned, use text-only model
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -1117,8 +1116,8 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
         })
       });
       if (!response.ok) {
-         const err = await response.json().catch(()=>({}));
-         throw new Error('Groq hatasi: ' + (err.error?.message || response.status));
+        const err = await response.json().catch(() => ({}));
+        throw new Error('Groq hatasi: ' + (err.error?.message || response.status));
       }
       const data = await response.json();
       rawResult = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
@@ -1139,20 +1138,16 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
 
     const before = stripDataUrl(note.screenshot);
     const after = stripDataUrl(afterScreenshot);
-    if (!before || !after) throw new Error('Geçersiz görüntü formatı');
+    if (!before || !after) throw new Error('Gecersiz goruntu formati');
 
-    const sourceContext = note.source && note.source.fileName ? `Source: ${note.source.fileName}` : '';
-    const prompt = `Bir UX/UI auditi yapiyorum. Bir kullanici (developer) web sayfasinda bir sorun tespit etti ve simdi duzeltme yapildiktan sonra sorunun cozulup cozulmedigini dogrulamami istiyor.
+    const sourceContext = note.source && note.source.fileName
+      ? `Source: ${note.source.fileName}${note.source.lineNumber ? ':' + note.source.lineNumber : ''}${note.source.componentName ? ' (<' + note.source.componentName + '>)' : ''}`
+      : '';
 
-Kullanicinin raporladigi sorun: "${note.note}"
-Etkilenen element:
-- Selector: \`${note.selector}\`
-${sourceContext}
-- URL: ${note.url}
-
-Goruntuler:
-- Birinci goruntu: SORUN BILDIRILDIGI ANDAKI hali (BEFORE). Turuncu kutu icinde isaretli alan, sorunun oldugu yer.
-- Ikinci goruntu: SU ANKI hali (AFTER). Ayni isaretlemeyle.
+    const prompt = `Bir UX/UI auditi yapiyorum. Bir kullanici bir sorun tespit etti ve simdi duzeltme yapildiktan sonra sorunun cozulup cozulmedigini dogrulamami istiyor.
+Kullanici notu: "${note.note}"
+Selector: \`${note.selector}\`
+${sourceContext ? `- ${sourceContext}` : ''}
 
 Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE JSON formatinda yanit ver:
 {"status": "verified" | "rejected" | "uncertain", "reason": "Turkce, 1-2 cumle aciklama"}`;
@@ -1178,50 +1173,34 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
           ]}]
         })
       });
-      if (!response.ok) throw new Error('Anthropic API hatasi: ' + response.status);
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error('Anthropic hatasi: ' + (err.error?.message || response.status));
+      }
       const data = await response.json();
-      const textBlock = (data.content || []).find(c => c.type === 'text');
-      rawResult = textBlock ? textBlock.text : '';
+      rawResult = (data.content || []).find(c => c.type === 'text')?.text || '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
-      const parts = [
-        { inlineData: { mimeType: before.mediaType, data: before.data } },
-        { inlineData: { mimeType: after.mediaType, data: after.data } },
-        { text: prompt }
-      ];
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts }],
+          contents: [{ parts: [
+            { inlineData: { mimeType: before.mediaType, data: before.data } },
+            { inlineData: { mimeType: after.mediaType, data: after.data } },
+            { text: prompt }
+          ]}],
           generationConfig: { responseMimeType: 'application/json' }
         })
       });
-      if (!response.ok) throw new Error('Gemini API hatasi: ' + response.status);
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error('Gemini hatasi: ' + (err.error?.message || response.status));
+      }
       const data = await response.json();
-      rawResult = data.candidates && data.candidates[0] && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
+      rawResult = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
     } else if (isGroq) {
-      const url = 'https://api.groq.com/openai/v1/chat/completions';
-      const contentArr = [
-        { type: 'image_url', image_url: { url: note.screenshot } },
-        { type: 'image_url', image_url: { url: afterScreenshot } },
-        { type: 'text', text: prompt }
-      ];
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: 'llama-3.2-90b-vision-preview',
-          messages: [{ role: 'user', content: contentArr }],
-          response_format: { type: 'json_object' }
-        })
-      });
-      if (!response.ok) throw new Error('Groq API hatasi: ' + response.status);
-      const data = await response.json();
-      rawResult = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+      throw new Error('Groq su an vision modellerini (llama-3.2-vision) devre disi biraktigi icin Verify islemi yapamaz. Lutfen Gemini veya Anthropic kullanin.');
     }
 
     rawResult = rawResult.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
@@ -1233,7 +1212,6 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
   async function analyzeNoteIntent(noteId, noteText, screenshotDataUrl) {
     const apiKey = getApiKey();
     if (!apiKey) {
-      // No key — skip analysis silently, keep as open
       updateNote(noteId, { status: 'open' });
       return;
     }
@@ -1241,10 +1219,8 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
       const intent = await callAiAnalyze(apiKey, noteText, screenshotDataUrl);
       const confidence = typeof intent.confidence === 'number' ? intent.confidence : 0.7;
       if (confidence >= 0.90) {
-        // High confidence — auto-clarify
         updateNote(noteId, { status: 'clarified', intent });
       } else {
-        // Show clarification bubble
         updateNote(noteId, { status: 'clarifying', intent });
       }
     } catch (err) {
@@ -1252,6 +1228,12 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
       showToast(err.message, 4500);
       updateNote(noteId, { status: 'open' });
     }
+  }
+
+  function stripDataUrl(dataUrl) {
+    if (!dataUrl) return null;
+    const m = dataUrl.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+    return m ? { mediaType: m[1], data: m[2] } : null;
   }
 
   // ===== Capture (initial — kullanıcı tıklayınca) =====
