@@ -696,14 +696,14 @@
           Eleman üzerine gel ve tıkla. Çıkmak için <kbd>ESC</kbd> veya <kbd>Alt</kbd>+<kbd>⇧</kbd>+<kbd>A</kbd>.
         </div>
         <div class="apikey-section" id="apikeySection">
-          <label>Anthropic API Key</label>
-          <input type="password" id="apikeyInput" placeholder="sk-ant-..." autocomplete="off">
+          <label>API Key (Gemini, Groq, Anthropic)</label>
+          <input type="password" id="apikeyInput" placeholder="AIzaSy... / gsk_... / sk-ant-..." autocomplete="off">
           <div class="row">
             <button class="cancel" id="apikeyCancel">İptal</button>
             <button class="save" id="apikeySave">Kaydet</button>
           </div>
           <div class="hint-tiny">
-            Verify özelliği Claude vision kullanır. Key tarayıcında saklanır, sadece api.anthropic.com'a gönderilir.
+            Gemini (AIzaSy...), Groq (gsk_...) veya Anthropic (sk-ant-...) anahtarı kullanabilirsiniz.
             <br><a href="https://console.anthropic.com/settings/keys" target="_blank">Key oluştur →</a>
           </div>
         </div>
@@ -1035,13 +1035,12 @@
   }
 
   // ===== NLU: Note Intent Analysis =====
-  async function callClaudeAnalyze(apiKey, noteText, screenshotDataUrl) {
-    const img = stripDataUrl(screenshotDataUrl);
-    const contentParts = [];
-    if (img) {
-      contentParts.push({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } });
-    }
-    contentParts.push({ type: 'text', text: `Sen bir UX asistanisin. Bir kullanici web sayfasinda bir element isaretleyip asagidaki notu birakti. Bu notu sade, teknik terim KULLANMADAN yorumla ve kullaniciya anlamli sorular sor.
+    async function callAiAnalyze(apiKey, noteText, screenshotDataUrl) {
+    const isAnthropic = apiKey.startsWith('sk-ant');
+    const isGroq = apiKey.startsWith('gsk_');
+    const isGemini = apiKey.startsWith('AIzaSy');
+
+    const prompt = `Sen bir UX asistanisin. Bir kullanici web sayfasinda bir element isaretleyip asagidaki notu birakti. Bu notu sade, teknik terim KULLANMADAN yorumla ve kullaniciya anlamli sorular sor.
 
 Not: "${noteText}"
 
@@ -1049,38 +1048,176 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
 {
   "understood": "Kullanicinin tam olarak ne istedigini sade Turkce ile 1 cumle",
   "question": "Kullaniciya sormak icin sade, teknik olmayan 1 soru (CSS/class adi kullanma)",
-  "options": ["Secenekl 1 (sade Turkce)", "Secenek 2 (sade Turkce)"],
+  "options": ["Secenek 1 (sade Turkce)", "Secenek 2 (sade Turkce)"],
   "confidence": 0.85
-}` });
+}`;
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true'
-      },
-      body: JSON.stringify({
-        model: VERIFY_MODEL,
-        max_tokens: 512,
-        messages: [{ role: 'user', content: contentParts }]
-      })
-    });
+    const img = stripDataUrl(screenshotDataUrl);
+    let rawResult = '';
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => '');
-      let msg = 'API hatasi (' + response.status + ')';
-      try { const j = JSON.parse(errText); if (j.error && j.error.message) msg = j.error.message; } catch { }
-      throw new Error(msg);
+    if (isAnthropic) {
+      const contentParts = [];
+      if (img) contentParts.push({ type: 'image', source: { type: 'base64', media_type: img.mediaType, data: img.data } });
+      contentParts.push({ type: 'text', text: prompt });
+
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 512,
+          messages: [{ role: 'user', content: contentParts }]
+        })
+      });
+      if (!response.ok) throw new Error('Anthropic API hatasi: ' + response.status);
+      const data = await response.json();
+      const textBlock = (data.content || []).find(c => c.type === 'text');
+      rawResult = textBlock ? textBlock.text : '';
+    } else if (isGemini) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const parts = [{ text: prompt }];
+      if (img) parts.push({ inlineData: { mimeType: img.mediaType, data: img.data } });
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!response.ok) throw new Error('Gemini API hatasi: ' + response.status);
+      const data = await response.json();
+      rawResult = data.candidates && data.candidates[0] && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
+    } else if (isGroq) {
+      const url = 'https://api.groq.com/openai/v1/chat/completions';
+      const contentArr = [{ type: 'text', text: prompt }];
+      if (screenshotDataUrl) contentArr.push({ type: 'image_url', image_url: { url: screenshotDataUrl } });
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: screenshotDataUrl ? 'llama-3.2-90b-vision-preview' : 'llama-3.3-70b-versatile',
+          messages: [{ role: 'user', content: contentArr }],
+          response_format: { type: 'json_object' }
+        })
+      });
+      if (!response.ok) throw new Error('Groq API hatasi: ' + response.status);
+      const data = await response.json();
+      rawResult = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+    } else {
+      throw new Error("Desteklenmeyen API Key formati.");
     }
 
-    const data = await response.json();
-    const textBlock = (data.content || []).find(c => c.type === 'text');
-    if (!textBlock) throw new Error('Bos yanit');
-    let raw = textBlock.text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('JSON degil: ' + raw.slice(0, 80));
+    rawResult = rawResult.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+    const m = rawResult.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('JSON bulunamadi');
+    return JSON.parse(m[0]);
+  }
+
+  async function callAiVerify(apiKey, note, afterScreenshot) {
+    const isAnthropic = apiKey.startsWith('sk-ant');
+    const isGroq = apiKey.startsWith('gsk_');
+    const isGemini = apiKey.startsWith('AIzaSy');
+
+    const before = stripDataUrl(note.screenshot);
+    const after = stripDataUrl(afterScreenshot);
+    if (!before || !after) throw new Error('Geçersiz görüntü formatı');
+
+    const sourceContext = note.source && note.source.fileName ? `Source: ${note.source.fileName}` : '';
+    const prompt = `Bir UX/UI auditi yapiyorum. Bir kullanici (developer) web sayfasinda bir sorun tespit etti ve simdi duzeltme yapildiktan sonra sorunun cozulup cozulmedigini dogrulamami istiyor.
+
+Kullanicinin raporladigi sorun: "${note.note}"
+Etkilenen element:
+- Selector: \`${note.selector}\`
+${sourceContext}
+- URL: ${note.url}
+
+Goruntuler:
+- Birinci goruntu: SORUN BILDIRILDIGI ANDAKI hali (BEFORE). Turuncu kutu icinde isaretli alan, sorunun oldugu yer.
+- Ikinci goruntu: SU ANKI hali (AFTER). Ayni isaretlemeyle.
+
+Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE JSON formatinda yanit ver:
+{"status": "verified" | "rejected" | "uncertain", "reason": "Turkce, 1-2 cumle aciklama"}`;
+
+    let rawResult = '';
+
+    if (isAnthropic) {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-3-5-sonnet-20241022',
+          max_tokens: 512,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: before.mediaType, data: before.data } },
+            { type: 'image', source: { type: 'base64', media_type: after.mediaType, data: after.data } },
+            { type: 'text', text: prompt }
+          ]}]
+        })
+      });
+      if (!response.ok) throw new Error('Anthropic API hatasi: ' + response.status);
+      const data = await response.json();
+      const textBlock = (data.content || []).find(c => c.type === 'text');
+      rawResult = textBlock ? textBlock.text : '';
+    } else if (isGemini) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const parts = [
+        { inlineData: { mimeType: before.mediaType, data: before.data } },
+        { inlineData: { mimeType: after.mediaType, data: after.data } },
+        { text: prompt }
+      ];
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+      if (!response.ok) throw new Error('Gemini API hatasi: ' + response.status);
+      const data = await response.json();
+      rawResult = data.candidates && data.candidates[0] && data.candidates[0].content.parts[0] ? data.candidates[0].content.parts[0].text : '';
+    } else if (isGroq) {
+      const url = 'https://api.groq.com/openai/v1/chat/completions';
+      const contentArr = [
+        { type: 'image_url', image_url: { url: note.screenshot } },
+        { type: 'image_url', image_url: { url: afterScreenshot } },
+        { type: 'text', text: prompt }
+      ];
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model: 'llama-3.2-90b-vision-preview',
+          messages: [{ role: 'user', content: contentArr }],
+          response_format: { type: 'json_object' }
+        })
+      });
+      if (!response.ok) throw new Error('Groq API hatasi: ' + response.status);
+      const data = await response.json();
+      rawResult = data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+    }
+
+    rawResult = rawResult.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+    const m = rawResult.match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('JSON bulunamadi');
     return JSON.parse(m[0]);
   }
 
@@ -1092,7 +1229,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
       return;
     }
     try {
-      const intent = await callClaudeAnalyze(apiKey, noteText, screenshotDataUrl);
+      const intent = await callAiAnalyze(apiKey, noteText, screenshotDataUrl);
       const confidence = typeof intent.confidence === 'number' ? intent.confidence : 0.7;
       if (confidence >= 0.90) {
         // High confidence — auto-clarify
@@ -1168,7 +1305,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
     return m ? { mediaType: m[1], data: m[2] } : null;
   }
 
-  async function callClaudeVerify(apiKey, note, afterScreenshot) {
+  async function callAiVerify(apiKey, note, afterScreenshot) {
     const before = stripDataUrl(note.screenshot);
     const after = stripDataUrl(afterScreenshot);
     if (!before || !after) throw new Error('Geçersiz görüntü formatı');
@@ -1178,7 +1315,6 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
       : '';
 
     const userText = `Bir UX/UI auditi yapıyorum. Bir kullanıcı (developer) bir web sayfasında bir sorun tespit etti ve şimdi düzeltme yapıldıktan sonra sorunun çözülüp çözülmediğini doğrulamamı istiyor.
-
 **Kullanıcının raporladığı sorun:**
 "${note.note}"
 
@@ -1324,7 +1460,7 @@ CEVABINI SADECE şu JSON formatında ver, başka hiçbir metin ekleme:
     // Claude'a sor
     showToast('Claude değerlendiriyor...', 2000);
     try {
-      const verdict = await callClaudeVerify(apiKey, note, afterScreenshot);
+      const verdict = await callAiVerify(apiKey, note, afterScreenshot);
       const newHistory = [...(note.verifyHistory || []), {
         timestamp: new Date().toISOString(),
         status: verdict.status,
