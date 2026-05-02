@@ -965,7 +965,7 @@
 
     const docW = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, window.innerWidth);
     const docH = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight, window.innerHeight);
-    const scale = docH > 6000 ? 0.75 : 1;
+    const scale = docH > 4000 ? 0.4 : 0.6;
 
     const canvas = await window.html2canvas(document.body, {
       backgroundColor: '#ffffff',
@@ -1016,7 +1016,7 @@
 
     // Downscale
     let finalCanvas = canvas;
-    const maxW = 1600, maxH = 4000;
+    const maxW = 1000, maxH = 2500;
     if (canvas.width > maxW || canvas.height > maxH) {
       const r = Math.min(maxW / canvas.width, maxH / canvas.height);
       const tmp = document.createElement('canvas');
@@ -1083,7 +1083,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
       const textBlock = (data.content || []).find(c => c.type === 'text');
       rawResult = textBlock ? textBlock.text : '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
       const parts = [{ text: prompt }];
       if (img) parts.push({ inlineData: { mimeType: img.mediaType, data: img.data } });
 
@@ -1180,15 +1180,15 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
       const data = await response.json();
       rawResult = (data.content || []).find(c => c.type === 'text')?.text || '';
     } else if (isGemini) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
+      const url = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [
+            { text: prompt },
             { inlineData: { mimeType: before.mediaType, data: before.data } },
-            { inlineData: { mimeType: after.mediaType, data: after.data } },
-            { text: prompt }
+            { inlineData: { mimeType: after.mediaType, data: after.data } }
           ]}],
           generationConfig: { responseMimeType: 'application/json' }
         })
