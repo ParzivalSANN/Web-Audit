@@ -1091,8 +1091,7 @@ JSON olarak dogrulama yap (SADECE JSON, baska metin ekleme):
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { response_mime_type: 'application/json' }
+          contents: [{ parts }]
         })
       });
       if (!response.ok) {
@@ -1189,8 +1188,7 @@ Iki goruntuyu karsilastirarak sorunun cozulup cozulmedigini degerlendir. SADECE 
             { text: prompt },
             { inlineData: { mimeType: before.mediaType, data: before.data } },
             { inlineData: { mimeType: after.mediaType, data: after.data } }
-          ]}],
-          generationConfig: { response_mime_type: 'application/json' }
+          ]}]
         })
       });
       if (!response.ok) {
